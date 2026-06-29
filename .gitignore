@@ -1,0 +1,19 @@
+# Build output
+bin/
+obj/
+
+# Downloaded tooling (UPX is fetched by publish.ps1)
+tools/
+
+# Editor/IDE
+.vs/
+*.user
+*.suo
+*.userprefs
+
+# Native AOT symbols
+*.pdb
+
+# OS cruft
+Thumbs.db
+.DS_Store

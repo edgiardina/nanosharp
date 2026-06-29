@@ -1,0 +1,69 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AssemblyName>nanosharp</AssemblyName>
+    <RootNamespace>NanoSharp</RootNamespace>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <LangVersion>latest</LangVersion>
+    <!-- The legacy static Application API is what 2.4.16 ships; it works and keeps us lean. -->
+    <NoWarn>$(NoWarn);CS0618</NoWarn>
+    <!-- Performance: tiered PGO + server-ish GC tuning for a snappy TUI -->
+    <TieredCompilation>true</TieredCompilation>
+    <TieredPGO>true</TieredPGO>
+    <Optimize Condition="'$(Configuration)' == 'Release'">true</Optimize>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Terminal.Gui" Version="2.4.16" />
+  </ItemGroup>
+
+  <!-- Leanness knobs applied only when publishing with NativeAOT (publish.ps1).
+       Each strips a runtime feature we don't use, shrinking the native image. -->
+  <PropertyGroup Condition="'$(PublishAot)' == 'true'">
+    <IlcOptimizationPreference>Size</IlcOptimizationPreference>
+    <IlcFoldIdenticalMethodBodies>true</IlcFoldIdenticalMethodBodies>
+    <!-- Move debug symbols out of the exe into a (non-shipped) .pdb -> smaller exe. -->
+    <StripSymbols>true</StripSymbols>
+    <OptimizationPreference>Size</OptimizationPreference>
+    <StackTraceSupport>false</StackTraceSupport>
+    <UseSystemResourceKeys>true</UseSystemResourceKeys>
+    <EventSourceSupport>false</EventSourceSupport>
+    <HttpActivityPropagationSupport>false</HttpActivityPropagationSupport>
+    <MetadataUpdaterSupport>false</MetadataUpdaterSupport>
+    <DebuggerSupport>false</DebuggerSupport>
+    <NullabilityInfoContextSupport>false</NullabilityInfoContextSupport>
+    <AutoreleasePoolSupport>false</AutoreleasePoolSupport>
+    <UseNativeHttpHandler>true</UseNativeHttpHandler>
+    <DebugType>none</DebugType>
+    <DebugSymbols>false</DebugSymbols>
+    <!-- More features we never touch in a text editor -->
+    <InvariantTimezone>true</InvariantTimezone>
+    <PredefinedCulturesOnly>true</PredefinedCulturesOnly>
+    <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+    <MetricsSupport>false</MetricsSupport>
+    <StartupHookSupport>false</StartupHookSupport>
+    <CustomResourceTypesSupport>false</CustomResourceTypesSupport>
+    <EnableUnsafeBinaryFormatterSerialization>false</EnableUnsafeBinaryFormatterSerialization>
+    <EnableUnsafeUTF7Encoding>false</EnableUnsafeUTF7Encoding>
+    <XmlResolverIsNetworkingEnabledByDefault>false</XmlResolverIsNetworkingEnabledByDefault>
+    <JsonSerializerIsReflectionEnabledByDefault>false</JsonSerializerIsReflectionEnabledByDefault>
+    <_AggressiveAttributeTrimming>true</_AggressiveAttributeTrimming>
+  </PropertyGroup>
+
+  <!-- Lean publish output to a single exe: Terminal.Gui's Oniguruma regex native lib
+       (libonigwrap.dll) is only used by syntax highlighting, which nanosharp never does,
+       and the .pdb is symbols we don't ship. Both are removed after publish. -->
+  <Target Name="LeanCleanup" AfterTargets="Publish" Condition="'$(PublishAot)' == 'true'">
+    <ItemGroup>
+      <_LeanJunk Include="$(PublishDir)libonigwrap.dll" />
+      <_LeanJunk Include="$(PublishDir)*.pdb" />
+    </ItemGroup>
+    <Delete Files="@(_LeanJunk)" />
+    <Message Importance="high" Text="LeanCleanup removed: @(_LeanJunk->'%(Filename)%(Extension)', ', ')" />
+  </Target>
+
+</Project>
